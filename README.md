@@ -30,7 +30,7 @@ Configuração testada e verificada em **01/12/2026**:
 Conecte o Redmi Pad 2 ao PC, confirme `adb devices` e rode:
 
 ```bash
-# 1. Aplicar a configuração recomendada (Home padrão + liberar Super+D/W + whitelist de bateria)
+# 1. Aplicar a configuração recomendada (Home padrão + liberar Super+D/W + ocultar IME com teclado físico + whitelist de bateria)
 ./scripts/setup.sh
 
 # 2. Verificar saúde do ambiente Linux, kills, bateria, atalhos e GPU (somente leitura)
@@ -63,7 +63,24 @@ adb shell settings put system is_custom_shortcut_effective 0
 - **Já funcionam sem conflito:** `Super + T` (terminal), `Super + Esc` (sair da janela/terminal sem fechar), `Super + 1`..`9` (páginas da Home).
 - **Continuam fixos no HyperOS:** `Super + ↑ / ↓ / ← / →` (`mCustomized=false` no framework da Xiaomi).
 
-### 3. Colocar o Omalauncher na whitelist de bateria
+### 3. Remover teclado na tela e pílula flutuante do Gboard com teclado físico
+
+No Redmi Pad 2 com teclado físico conectado, duas configurações fazem aparecer o teclado virtual ou a pílula flutuante lateral do Gboard (ícone de teclado, emoji e idioma `BR`) sempre que um campo de texto ou terminal recebe foco:
+
+1. **Chave ADB do sistema (aplicada automaticamente pelo `setup.sh`):** desativa *Use on-screen keyboard* enquanto o teclado físico estiver ativo:
+
+```bash
+adb shell settings put secure show_ime_with_hard_keyboard 0
+```
+
+2. **Barra de teclado físico do Gboard (`show_pk_toolbar`) — passo manual complementar:** mesmo com `show_ime_with_hard_keyboard=0`, o Gboard mantém a pílula flutuante ativa por padrão em suas preferências internas (`show_pk_toolbar=true`). Com o **teclado físico conectado/acordado** (o menu *Physical keyboard* só aparece no Gboard enquanto o teclado externo está ativo), abra as configurações do Gboard e desative **Physical keyboard → Toolbar → Show toolbar**:
+
+```bash
+# Atalho ADB para abrir diretamente as configurações do Gboard no tablet
+adb shell am start -n com.google.android.inputmethod.latin/com.google.android.apps.inputmethod.latin.preference.SettingsActivity
+```
+
+### 4. Colocar o Omalauncher na whitelist de bateria
 
 Evita que o Doze do Android suspenda o compositor Wayland ou os processos `proot` em segundo plano:
 
@@ -74,13 +91,13 @@ adb shell dumpsys deviceidle whitelist +dev.omalauncher
 **Passo manual complementar no HyperOS (PowerKeeper):**
 No tablet, acesse **Configurações → Apps → Omalauncher → Economia de bateria → Sem restrições**.
 
-### 4. Instalar o ambiente Linux (Arch Linux ARM)
+### 5. Instalar o ambiente Linux (Arch Linux ARM)
 
 Dentro do próprio Omalauncher, inicie a instalação da camada Linux:
 - Mantenha a tela ligada durante o download e extração do Arch Linux ARM.
 - Ao concluir, rode `./scripts/check.sh` para confirmar os processos `proot`/`dbus`/`pulseaudio`/`foot` rodando sem kills.
 
-### 5. Phantom Process Monitor (limite de 32 processos) — **opcional**
+### 6. Phantom Process Monitor (limite de 32 processos) — **opcional**
 
 No Android 16 / HyperOS, o monitoramento de processos secundários vem ativo por padrão com limite **`max_phantom_processes=32`**. Com 1 terminal aberto em repouso, o Omalauncher já usa cerca de **9 de 32** slots (`libproot.so`, `dbus-daemon`, `pulseaudio`, `bash`, `foot`).
 
@@ -100,7 +117,7 @@ adb shell device_config set_sync_disabled_for_tests persistent
 adb shell device_config put activity_manager max_phantom_processes 2147483647
 ```
 
-### 6. Aceleração por GPU no Redmi Pad 2 (`Mali-G57 MC2`)
+### 7. Aceleração por GPU no Redmi Pad 2 (`Mali-G57 MC2`)
 
 Por padrão, o `proot` do Omalauncher inicia com renderização por software (`LIBGL_ALWAYS_SOFTWARE=1` e Vulkan via `lvp_icd.json`/Lavapipe):
 - **Terminal, CLI, SSH, Neovim e agentes de IA:** o modo software já funciona bem e é o mais estável.
@@ -144,7 +161,7 @@ pacman -S fastfetch htop btop neovim git openssh
 
 ## Reverter tudo
 
-Para voltar ao launcher padrão da Xiaomi (`com.miui.home`), restaurar os atalhos globais do HyperOS e remover a whitelist de bateria:
+Para voltar ao launcher padrão da Xiaomi (`com.miui.home`), restaurar os atalhos globais do HyperOS, reativar o teclado na tela com teclado físico (`show_ime_with_hard_keyboard=1`) e remover a whitelist de bateria:
 
 ```bash
 ./scripts/rollback.sh

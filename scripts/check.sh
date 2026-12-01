@@ -42,6 +42,9 @@ echo "=== HOME E NAVEGACAO ==="
 cmd package resolve-activity --brief -c android.intent.category.HOME -a android.intent.action.MAIN | tail -n 1
 echo "navigation_mode=$(settings get secure navigation_mode)"
 echo "is_custom_shortcut_effective=$(settings get system is_custom_shortcut_effective)"
+echo "show_ime_with_hard_keyboard=$(settings get secure show_ime_with_hard_keyboard)"
+pk_toolbar="$(dumpsys input_method | grep -E "^  show_pk_toolbar:" | tail -n 1 | sed "s/^  //" || true)"
+echo "gboard_${pk_toolbar:-show_pk_toolbar: default (true)}"
 
 echo ""
 echo "=== BATERIA E SEGUNDO PLANO ==="

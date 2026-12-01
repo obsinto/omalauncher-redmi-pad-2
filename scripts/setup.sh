@@ -14,7 +14,8 @@ Uso: ./scripts/setup.sh [-s <serial>] [--disable-phantom]
 Configura o Redmi Pad 2 (HyperOS) para o Omalauncher:
   1. Define dev.omalauncher/.MainActivity como tela inicial padrao
   2. Libera atalhos Super+D / Super+W do HyperOS (is_custom_shortcut_effective=0)
-  3. Adiciona dev.omalauncher na whitelist do Doze (deviceidle)
+  3. Oculta teclado na tela com teclado fisico ativo (show_ime_with_hard_keyboard=0)
+  4. Adiciona dev.omalauncher na whitelist do Doze (deviceidle)
 
 Opcoes:
   -s <serial>         Serial ADB do dispositivo (opcional se houver apenas 1 conectado)
@@ -55,13 +56,16 @@ if ! adb_shell pm list packages "$OMALAUNCHER_PKG" | grep -qx "package:$OMALAUNC
   exit 1
 fi
 
-echo "[1/3] Definindo Omalauncher como tela inicial padrao..."
+echo "[1/4] Definindo Omalauncher como tela inicial padrao..."
 adb_shell cmd package set-home-activity "$OMALAUNCHER_HOME"
 
-echo "[2/3] Liberando atalhos customizaveis de teclado fisico do HyperOS..."
+echo "[2/4] Liberando atalhos customizaveis de teclado fisico do HyperOS..."
 adb_shell settings put system is_custom_shortcut_effective 0
 
-echo "[3/3] Adicionando Omalauncher na whitelist de economia de bateria (deviceidle)..."
+echo "[3/4] Desativando teclado na tela quando teclado fisico esta conectado..."
+adb_shell settings put secure show_ime_with_hard_keyboard 0
+
+echo "[4/4] Adicionando Omalauncher na whitelist de economia de bateria (deviceidle)..."
 adb_shell dumpsys deviceidle whitelist "+$OMALAUNCHER_PKG"
 
 if [ "$DISABLE_PHANTOM" -eq 1 ]; then
@@ -73,5 +77,8 @@ fi
 
 echo ""
 echo "Configuracao aplicada com sucesso."
-echo "Lembrete manual no HyperOS: Configuracoes -> Apps -> Omalauncher -> Economia de bateria -> Sem restricoes."
+echo "Lembretes manuais no tablet:"
+echo "  - Bateria (HyperOS): Configuracoes -> Apps -> Omalauncher -> Economia de bateria -> Sem restricoes."
+echo "  - Gboard (pilula lateral): com o teclado fisico conectado, abra Gboard Settings -> Physical keyboard -> desative 'Show toolbar'."
+echo "    (Atalho ADB: adb -s $ADB_SERIAL shell am start -n com.google.android.inputmethod.latin/com.google.android.apps.inputmethod.latin.preference.SettingsActivity)"
 echo "Execute ./scripts/check.sh -s $ADB_SERIAL para conferir o estado completo."
